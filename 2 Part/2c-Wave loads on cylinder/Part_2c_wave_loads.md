@@ -3,7 +3,7 @@
 Handout: `MEC_5OE04_TA_2026_P7.pdf` (S7). Lab data: Huseby & Grue (2000), JFM 414, 75–103.
 
 Code: [`scripts/wave_loads_2c.py`](scripts/wave_loads_2c.py) (run `python wave_loads_2c.py`, under 2 s; needs numpy, scipy, matplotlib).
-To redo Q8 with the Part 2b nearshore wave: `python wave_loads_2c.py --site H T h`.
+Q8 uses the Part 2b nearshore states (h = 23 m) and keeps the offshore Copernicus states for comparison; add another wave with `--site H T h`.
 Results: `results/results_2c.json`, `results/Q1_Q2_lab_conditions.csv`. Figure: `figures/maccamy_fuchs_cm.pdf`.
 LaTeX tables ready to paste: [`Part_2c_tables.tex`](Part_2c_tables.tex).
 
@@ -78,25 +78,28 @@ The three agree within 10 %, inside the uncertainty of reading Fig. 2. At D/L = 
 
 ### Q8. Application to the project site (R = 2 m)
 
-**Status: computed with the Copernicus design states (Part I.B) at the site depth h = 68.5 m.** These will be replaced by the nearshore (H, T, h) from the Part 2b ray tracing when available (one command, see top).
+**Input: Part 2b nearshore design states** (`2 Part/2b-Nearshore ray tracing/data/handoff_2b.csv`): point H, eastern Douarnenez Bay (48.132 °N, 4.378 °W), **h = 23.0 m** (GMRT, MSL). Design wave: a regular wave of height H<sub>max</sub> = min(1.86 H<sub>s</sub>, 0.78 h) (most probable maximum in a 3-hour storm, capped at depth-limited breaking) with T = T<sub>p</sub>. The H = H<sub>s</sub> case is shown for comparison, and the offshore Copernicus states (Part I.B, h = 68.5 m) are kept at the bottom of the table to show what the propagation changes. C<sub>M</sub> = 2.0, C<sub>D</sub> = 1.0, ρ = 1025 kg/m³, kinematics integrated from the seabed to z = 0.
 
-Design wave: a regular wave with the most probable maximum height in a 3-hour storm, H<sub>max</sub> = 1.86 H<sub>s</sub>, and T = T<sub>p</sub>. The H = H<sub>s</sub> case is shown for comparison. C<sub>M</sub> = 2.0, C<sub>D</sub> = 1.0, ρ = 1025 kg/m³, kinematics integrated from the seabed to z = 0.
-
-| Case | H (m) | T (s) | h (m) | L (m) | h/L | D/L | H/L | KC | F<sub>I,max</sub> (MN) | F<sub>D,max</sub> (MN) | F<sub>max</sub> (MN) |
+| Case | H (m) | T (s) | h (m) | L (m) | h/L | D/L | H/h | KC | F<sub>I,max</sub> (MN) | F<sub>D,max</sub> (MN) | F<sub>max</sub> (MN) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **50-yr, H<sub>max</sub>** | **23.6** | **15.8** | 68.5 | 335 | 0.20 | 0.012 | 0.071 | **21.6** | **2.56** | **1.96** | **2.80** |
-| 50-yr, H<sub>s</sub> | 12.7 | 15.8 | 68.5 | 335 | 0.20 | 0.012 | 0.038 | 11.6 | 1.38 | 0.57 | 1.38 |
-| 1-yr, H<sub>max</sub> | 16.4 | 13.6 | 68.5 | 267 | 0.26 | 0.015 | 0.061 | 13.9 | 1.91 | 0.85 | 1.91 |
-| 1-yr, H<sub>s</sub> | 8.8 | 13.6 | 68.5 | 267 | 0.26 | 0.015 | 0.033 | 7.5 | 1.03 | 0.25 | 1.03 |
+| **Nearshore 50-yr, H<sub>max</sub>** | **12.4** | **15.75** | **23.0** | 222 | 0.10 | **0.018** | 0.54 | **17.0** | **0.90** | **0.68** | **0.98** |
+| Nearshore 50-yr, H<sub>s</sub> | 6.67 | 15.75 | 23.0 | 222 | 0.10 | 0.018 | 0.29 | 9.1 | 0.48 | 0.20 | 0.48 |
+| Nearshore 1-yr, H<sub>max</sub> | 11.5 | 13.59 | 23.0 | 187 | 0.12 | 0.021 | 0.50 | 13.9 | 0.94 | 0.56 | 0.96 |
+| Nearshore 1-yr, H<sub>s</sub> | 6.18 | 13.59 | 23.0 | 187 | 0.12 | 0.021 | 0.27 | 7.5 | 0.51 | 0.16 | 0.51 |
+| Offshore 50-yr, H<sub>max</sub> | 23.6 | 15.8 | 68.5 | 335 | 0.20 | 0.012 | 0.34 | 21.6 | 2.56 | 1.96 | 2.80 |
+| Offshore 1-yr, H<sub>max</sub> | 16.4 | 13.6 | 68.5 | 267 | 0.26 | 0.015 | 0.24 | 13.9 | 1.91 | 0.85 | 1.91 |
 
 Formulas: U<sub>max</sub>(0) = ωA / tanh(kh), KC = U<sub>max</sub>T/D;
+F<sub>I,max</sub> = ρ C<sub>M</sub> (πD²/4) g A tanh(kh);
 F<sub>D,max</sub> = ½ ρ C<sub>D</sub> D (ωA / sinh kh)² [sinh(2kh)/(4k) + h/2];
 F<sub>I</sub> and F<sub>D</sub> are 90° out of phase, so F<sub>max</sub> = F<sub>I</sub> if F<sub>I</sub> ≥ 2F<sub>D</sub>, else F<sub>D</sub> + F<sub>I</sub>²/(4F<sub>D</sub>).
 
-**Is Morison valid?** Yes. D/L = 0.012 ≪ 0.2, so the cylinder is hydrodynamically slender and diffraction is negligible (MacCamy–Fuchs gives C<sub>M,eff</sub> = 2.00). The wave is not breaking: H/L = 0.071 is half the Miche limit (0.142) and H/h = 0.34 is well below 0.78.
+**Is Morison valid?** Yes. D/L = 0.018 ≪ 0.2, so the cylinder is slender and diffraction is negligible (MacCamy–Fuchs gives C<sub>M,eff</sub> = 2.01). The waves are in intermediate depth, close to shallow water (h/L = 0.10 for the 50-year wave). The 50-year H<sub>max</sub> wave is at 69 % of the Miche breaking limit and H/h = 0.54, so it is steep but not breaking.
 
-**Inertia or drag?** Unlike the lab case, KC = 21.6 for the 50-year H<sub>max</sub> wave, in the range 15 < KC < 45 where both terms matter and the flow separates. Drag is 76 % of inertia, and the combined peak (2.8 MN) is 9 % above the inertia peak, occurring between the crest and the zero-crossing. For the 50-year H<sub>s</sub> and both 1-year cases, KC is between 7 and 14 and inertia still controls the peak (F<sub>I</sub> > 2F<sub>D</sub>). Note that C<sub>M</sub> = 2 and C<sub>D</sub> = 1 are rough values at KC ≈ 20; DNV-RP-C205 would give C<sub>M</sub> closer to 1.6–1.8 and C<sub>D</sub> 0.65–1.05 depending on roughness, which reduces F<sub>I</sub> and changes F<sub>D</sub> in opposite directions.
+**Inertia or drag?** For the 50-year H<sub>max</sub> wave KC = 17, so both terms matter: drag is 76 % of inertia, and the combined peak **F<sub>max</sub> ≈ 0.98 MN** is 9 % above the inertia peak. For the 1-year H<sub>max</sub> wave (KC = 14) inertia just controls the peak (F<sub>I</sub> > 2F<sub>D</sub>), and for the H<sub>s</sub> cases (KC 7–9) the load is inertia-dominated.
 
-**Limitations.** (1) Integrating to z = 0 leaves out the crest: for a 23.6 m wave the crest is 12–14 m above mean level, so Wheeler-stretched or nonlinear (stream function) kinematics would raise the load, especially the drag. (2) At H/L = 0.071 the wave is clearly nonlinear (Stokes 5th or stream function would be the design choice). (3) The design period for H<sub>max</sub> is taken as T<sub>p</sub>; DNV suggests checking a range around it.
+**Effect of the propagation.** Refraction and the depth limit reduce the design wave from 23.6 m offshore to 12.4 m nearshore, and the peak load from 2.8 MN to about 1.0 MN. Refraction and shoaling into the bay remove most of the extra energy of the bigger storm (nearshore H<sub>s</sub> 6.2 m vs 6.7 m; the 0.78 h = 17.9 m breaking cap is not reached), so the 1-year and 50-year loads are almost the same (0.96 vs 0.98 MN): at this site the storm return period matters much less than offshore. The longer 50-year period even gives a slightly smaller inertia force, because tanh(kh) is smaller for the longer wave.
 
-**Comparison with the lab case:** the site loads are an order of magnitude larger (2.8 MN vs 0.21 MN) because H is 14 times larger, and the governing physics changes from pure inertia (KC ≈ 1) to mixed inertia–drag (KC ≈ 22).
+**Limitations.** (1) Linear theory is a poor fit here: the Ursell number H L²/h³ ≈ 50 for the 50-year wave, so the wave is in the cnoidal (strongly nonlinear) range, with sharp high crests and long flat troughs. Stream-function or cnoidal kinematics would give higher crest velocities and a larger drag load. (2) Integrating to z = 0 leaves out the crest, which for this wave is roughly 8–9 m above mean level; Wheeler stretching would add to the load. (3) C<sub>M</sub> = 2 and C<sub>D</sub> = 1 are rough at KC ≈ 15–20; DNV-RP-C205 suggests C<sub>M</sub> ≈ 1.6–1.8 and C<sub>D</sub> 0.65–1.05 depending on roughness. (4) The design period for H<sub>max</sub> is taken as T<sub>p</sub>; DNV suggests checking a range around it.
+
+**Comparison with the lab case:** the site load (about 1 MN) is about 4–5 times the Q7 load (0.21 MN), and the physics changes from pure inertia (KC ≈ 1, deep water) to mixed inertia–drag (KC ≈ 17) in nearly shallow water.

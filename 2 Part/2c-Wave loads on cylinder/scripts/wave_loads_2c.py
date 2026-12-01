@@ -1,6 +1,6 @@
 """Part 2c: wave loads on a vertical cylinder (Froude scaling + Morison + MacCamy-Fuchs).
 
-Run:  python wave_loads_2c.py            (uses the Copernicus 50-yr / 1-yr states for Q8)
+Run:  python wave_loads_2c.py            (Q8: Part 2b nearshore states at h = 23 m, plus offshore Copernicus states)
       python wave_loads_2c.py --site H T h   (override Q8 with nearshore values from Part 2b)
 Outputs (next to this folder): results/*.csv, results/results_2c.json, figures/*.pdf|png
 """
@@ -62,8 +62,8 @@ def morison(H, T, h, R, CM=2.0, CD=1.0, rho=RHO_SEA):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", nargs=3, type=float, metavar=("H", "T", "h"),
-                    help="nearshore regular-wave H (m), T (s), depth h (m) from Part 2b")
-    ap.add_argument("--site-label", default="Part 2b nearshore")
+                    help="extra regular wave H (m), T (s), depth h (m) to add to Q8")
+    ap.add_argument("--site-label", default="Custom")
     args = ap.parse_args()
     res = {}
 
@@ -120,16 +120,23 @@ def main():
     if args.site:
         H, T, h = args.site
         site.append((args.site_label, H, T, h))
-    # Copernicus fallback at the site (h = 68.5 m), Part I.B design states
+    # Part 2b nearshore design states (handoff_2b.csv): point H, eastern Douarnenez Bay, h = 23 m,
+    # Hmax = min(1.86 Hs, 0.78 h)
+    h_near = 23.0
+    site += [("2b 50-yr, H = Hmax", 12.40, 15.75, h_near),
+             ("2b 50-yr, H = Hs", 6.67, 15.75, h_near),
+             ("2b 1-yr, H = Hmax", 11.49, 13.59, h_near),
+             ("2b 1-yr, H = Hs", 6.18, 13.59, h_near)]
+    # Copernicus offshore states (Part I.B) at h = 68.5 m, kept for comparison
     h_site = 68.5
-    site += [("50-yr, H = Hmax = 1.86 Hs", 1.86 * 12.7, 15.8, h_site),
-             ("50-yr, H = Hs", 12.7, 15.8, h_site),
-             ("1-yr, H = Hmax = 1.86 Hs", 1.86 * 8.8, 13.6, h_site),
-             ("1-yr, H = Hs", 8.8, 13.6, h_site)]
+    site += [("Offshore 50-yr, H = Hmax = 1.86 Hs", 1.86 * 12.7, 15.8, h_site),
+             ("Offshore 50-yr, H = Hs", 12.7, 15.8, h_site),
+             ("Offshore 1-yr, H = Hmax = 1.86 Hs", 1.86 * 8.8, 13.6, h_site),
+             ("Offshore 1-yr, H = Hs", 8.8, 13.6, h_site)]
     q8 = []
     for lab, H, T, h in site:
         r = morison(H, T, h, R_full); r["case"] = lab
-        r["breaking_limit_steep"] = r["H_over_L"] / 0.142          # Miche deep-water limit
+        r["miche_ratio"] = r["H"] / (0.142 * r["L"] * np.tanh(r["kh"]))   # H / Miche limit
         r["morison_valid"] = bool(r["D_over_L"] < 0.2)
         q8.append(r)
     res["Q8"] = q8
@@ -151,7 +158,7 @@ def main():
     ax.plot([], [], "o", ms=9, mfc="none", mec="#e69f00", label="Lab, R = 4 cm")
     ax.plot(q7["D_over_L"], q7["F_lab_scaled"] / (q7["FI"] / 2.0), "s", color="#c0504d", ms=7,
             label="Fig. 2 measured (effective $C_M$)")
-    for r in q8[: (2 if args.site else 1)]:
+    for r in q8[: (2 if args.site else 1)] + [q for q in q8 if q["case"].startswith("Offshore 50-yr, H = Hmax")]:
         ax.plot(r["D_over_L"], r["CM_MF"], "D", color="#2e7d32", ms=6)
     ax.plot([], [], "D", color="#2e7d32", label="Site (Q8)")
     ax.set_xlabel("D / L"); ax.set_ylabel("effective inertia coefficient $C_M$")
@@ -174,9 +181,9 @@ def main():
           f"FI_MF={q7['FI_MF']/1e3:.0f} kN (CM_MF={q7['CM_MF']:.2f}) FD={q7['FD']/1e3:.1f} kN; FI/lab={q7['FI_over_lab']:.2f}")
     print("Q8")
     for r in q8:
-        print(f"  {r['case']:28s} H={r['H']:.1f} T={r['T']:.1f} h={r['h']:.1f} L={r['L']:.0f} {r['regime']} "
+        print(f"  {r['case']:36s} H={r['H']:.1f} T={r['T']:.1f} h={r['h']:.1f} L={r['L']:.0f} {r['regime']} "
               f"D/L={r['D_over_L']:.4f} H/L={r['H_over_L']:.3f} KC={r['KC']:.1f} u0={r['u0']:.2f} "
-              f"FI={r['FI']/1e6:.2f}MN FD={r['FD']/1e6:.2f}MN Fmax={r['Fmax']/1e6:.2f}MN CM_MF={r['CM_MF']:.2f}")
+              f"FI={r['FI']/1e6:.2f}MN FD={r['FD']/1e6:.2f}MN Fmax={r['Fmax']/1e6:.2f}MN CM_MF={r['CM_MF']:.2f} H/h={r['H_over_h']:.2f} Miche={r['miche_ratio']:.2f} h/L={r['h_over_L']:.3f}")
 
 
 if __name__ == "__main__":
