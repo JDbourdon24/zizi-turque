@@ -1,0 +1,52 @@
+% Part 2c tables (generated from scripts/wave_loads_2c.py) -- needs \usepackage{booktabs}
+\begin{table}[htbp]\centering
+\caption{Laboratory conditions (Huseby \& Grue 2000), $h = 0.6$ m, linear dispersion.}
+\label{tab:2c_lab}
+\begin{tabular}{cccccccc}\toprule
+$R$ (cm) & $f$ (Hz) & $T$ (s) & $L$ (m) & $h/L$ & Regime & $kR$ & $D/L$\\\midrule
+3 & 1.171 & 0.854 & 1.136 & 0.53 & deep & 0.166 & 0.053\\
+3 & 1.300 & 0.769 & 0.923 & 0.65 & deep & 0.204 & 0.065\\
+3 & 1.425 & 0.702 & 0.769 & 0.78 & deep & 0.245 & 0.078\\
+3 & 1.615 & 0.619 & 0.599 & 1.00 & deep & 0.315 & 0.100\\
+4 & 1.009 & 0.991 & 1.513 & 0.40 & intermediate & 0.166 & 0.053\\
+4 & 1.123 & 0.890 & 1.233 & 0.49 & intermediate & 0.204 & 0.065\\
+4 & 1.399 & 0.715 & 0.798 & 0.75 & deep & 0.315 & 0.100\\
+4 & 1.532 & 0.653 & 0.665 & 0.90 & deep & 0.378 & 0.120\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Froude scaling of the Fig.~2 case ($R = 3$ cm, $f = 1.425$ Hz, $Ak = 0.10$) with $E_x = 66.7$.}
+\label{tab:2c_scaling}
+\begin{tabular}{lccc}\toprule
+Quantity & Scale factor & Model & Full scale\\\midrule
+Radius $R$ & $E_x$ & 3 cm & 2 m\\
+Depth $h$ & $E_x$ & 0.6 m & 40 m\\
+Period $T$ & $\sqrt{E_x} = 8.165$ & 0.702 s & 5.73 s\\
+Wavelength $L$ & $E_x$ & 0.769 m & 51.3 m\\
+Amplitude $A$ & $E_x$ & 1.22 cm & 0.82 m\\
+Height $H$ & $E_x$ & 2.45 cm & 1.63 m\\
+Peak force $F$ & $(\rho_p/\rho_m)E_x^3$ & 0.75 N & 228 kN\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Full-scale peak horizontal force ($R = 2$ m, $h = 40$ m, $T = 5.73$ s, $A = 0.82$ m; $KC = 1.28$, $D/L = 0.078$).}
+\label{tab:2c_q7}
+\begin{tabular}{lcc}\toprule
+Estimate & $F_{\max}$ (kN) & Ratio to lab\\\midrule
+Froude-scaled measurement & 228 (197--243) & 1.00\\
+Morison inertia, $C_M = 2.0$ & 206 & 0.90\\
+MacCamy--Fuchs ($C_{M,\mathrm{eff}} = 2.06$) & 212 & 0.93\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Site application, $R = 2$ m, $C_M = 2.0$, $C_D = 1.0$. Nearshore: Part 2b ray tracing, point H (eastern Douarnenez Bay), $h = 23$ m, $H_{\max} = \min(1.86H_s, 0.78h)$. Offshore: Copernicus design states (Part I.B), $h = 68.5$ m.}
+\label{tab:2c_q8}
+\begin{tabular}{lccccccccc}\toprule
+Case & $H$ (m) & $T$ (s) & $h$ (m) & $L$ (m) & $D/L$ & $KC$ & $F_{I,\max}$ (MN) & $F_{D,\max}$ (MN) & $F_{\max}$ (MN)\\\midrule
+Nearshore 50-yr, $H_{\max}$ & 12.4 & 15.75 & 23.0 & 222 & 0.018 & 17.0 & 0.90 & 0.68 & 0.98\\
+Nearshore 50-yr, $H_s$ & 6.67 & 15.75 & 23.0 & 222 & 0.018 & 9.1 & 0.48 & 0.20 & 0.48\\
+Nearshore 1-yr, $H_{\max}$ & 11.5 & 13.59 & 23.0 & 187 & 0.021 & 13.9 & 0.94 & 0.56 & 0.96\\
+Nearshore 1-yr, $H_s$ & 6.18 & 13.59 & 23.0 & 187 & 0.021 & 7.5 & 0.51 & 0.16 & 0.51\\\midrule
+Offshore 50-yr, $H_{\max}$ & 23.6 & 15.8 & 68.5 & 335 & 0.012 & 21.6 & 2.56 & 1.96 & 2.80\\
+Offshore 1-yr, $H_{\max}$ & 16.4 & 13.6 & 68.5 & 267 & 0.015 & 13.9 & 1.91 & 0.85 & 1.91\\\bottomrule
+\end{tabular}\end{table}
