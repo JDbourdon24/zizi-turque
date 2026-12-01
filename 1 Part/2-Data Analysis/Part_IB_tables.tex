@@ -1,0 +1,43 @@
+% Part I.B tables, generated from 1-Code/eva_part1B.py (CMEMS MFWAM 48.0N 5.4W, 1996-2025)
+% Requires \usepackage{booktabs}
+
+\begin{table}[h]
+\centering
+\caption{Return levels of $H_s$ from block maxima (annual) and peaks over threshold ($u = 7$~m, 48~h declustering, 131 storms). 95\,\% bootstrap confidence intervals in brackets.}
+\begin{tabular}{lcc}
+\toprule
+Method & $H_s$ 1 yr (m) & $H_s$ 50 yr (m) \\
+\midrule
+Block maxima + GEV ($\xi=+0.14$) & 8.54 [8.25--8.90] & 12.65 [10.50--17.00] \\
+Block maxima + Gumbel            & 8.59 [8.29--8.95] & 11.90 [10.85--12.94] \\
+POT + GPD ($\xi=-0.17$)          & 8.81 [8.46--9.14] & 11.94 [10.80--12.95] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Period and direction of the extreme events. $T_p = 1.285\,T_{m02}$ (JONSWAP, $\gamma=3.3$).}
+\begin{tabular}{lrccc}
+\toprule
+Events & $n$ & $T_p$ 10/50/90\,\% (s) & Mean dir. (from) & Circ. s.d. \\
+\midrule
+Annual maxima (BM) & 30     & 12.9 / 13.8 / 14.8 & 272.5$^\circ$ & 20.1$^\circ$ \\
+Storm peaks (POT)  & 131    & 12.1 / 13.1 / 14.3 & 273.8$^\circ$ & 19.5$^\circ$ \\
+All sea states     & 87\,664 & 5.7 / 8.1 / 11.3  & 283.8$^\circ$ & 38.3$^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Design sea states used in Part II (ray tracing and wave loads).}
+\begin{tabular}{lccccc}
+\toprule
+Return period & $H_s$ (m) & $T_p$ (s) [10--90\,\%] & Direction (from) & Spread & $H_{max}\approx1.86H_s$ (m) \\
+\midrule
+1 year   & 8.8  & 13.6 [12.8--14.5] & 274$^\circ$ & $\pm$19$^\circ$ & 16.4 \\
+50 years & 12.7 & 15.8 [14.8--16.8] & 274$^\circ$ & $\pm$19$^\circ$ & 23.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

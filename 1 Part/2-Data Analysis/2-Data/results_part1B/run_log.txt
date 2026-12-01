@@ -1,0 +1,50 @@
+Grid point 48.00 N, -5.40 E, 87664 records, 1996-01-01 to 2025-12-31 (30.00 yr)
+JONSWAP gamma=3.3: Tp/Tm02 = 1.285
+
+GEV: xi = +0.135, mu = 8.536 m, sigma = 0.798 m, logL = -42.98
+Gumbel: mu = 8.595 m, sigma = 0.844 m, logL = -43.48; LR test GEV vs Gumbel: D = 1.00, p = 0.32
+
+POT: u = 7.0 m (99.0 % quantile), r = 48h, 131 storms, lambda = 4.37 /yr
+GPD: xi = -0.166, sigma = 1.386 m
+ u (m)  n storms  storms/yr    xi  Hs 1yr (m)  Hs 50yr (m)
+   6.0       245       8.17 -0.16        8.71        11.90
+   6.5       178       5.93 -0.16        8.77        11.92
+   7.0       131       4.37 -0.17        8.81        11.94
+   7.5        99       3.30 -0.06        8.73        12.17
+   8.0        66       2.20 -0.03        8.75        12.19
+
+Tp/Tm02 = 1.285
+BM events : Tm02 10/50/90 % = [10.04 10.75 11.53]  -> Tp = [12.9 13.8 14.8]
+POT events: Tm02 10/50/90 % = [ 9.44 10.2  11.16] -> Tp = [12.1 13.1 14.3]
+Tm02 | Hs on storm peaks: Tm02 = 4.365 Hs^0.407, residual sd (log) = 0.049
+Direction (all) mean 283.8, circ sd 38.3
+Direction (BM)  mean 272.5, circ sd 20.1
+Direction (POT) mean 273.8, circ sd 19.5
+
+I-FORM 50-yr contour: max Hs = 16.04 m at Tm02 = 12.23 s
+
+  T (yr)  BM+GEV Hs (m)  GEV 95% low  GEV 95% high  BM+Gumbel Hs (m)  Gumbel 95% low  Gumbel 95% high  POT+GPD Hs (m)  GPD 95% low  GPD 95% high
+      1           8.54         8.25          8.90              8.59            8.29             8.95            8.81         8.46          9.14
+      2           9.12         8.72          9.55              9.18            8.81             9.60            9.52         9.09          9.88
+      5           9.97         9.33         10.62              9.95            9.41            10.52           10.35         9.78         10.78
+     10          10.69         9.75         11.85             10.54            9.84            11.26           10.89        10.18         11.43
+     25          11.75        10.17         14.28             11.31           10.42            12.21           11.52        10.56         12.28
+     50          12.65        10.50         17.00             11.90           10.85            12.94           11.94        10.80         12.95
+    100          13.64        10.69         20.64             12.48           11.29            13.67           12.31        10.96         13.60
+
+             events     n  Tm02 10%  Tm02 50%  Tm02 90%  Tp 10%  Tp 50%  Tp 90%  mean dir (deg from)  circ sd (deg)
+Annual maxima (BM)    30     10.04     10.75     11.53   12.90   13.81   14.81               272.52          20.06
+ Storm peaks (POT)   131      9.44     10.20     11.16   12.13   13.10   14.34               273.83          19.46
+    All sea states 87664      4.44      6.30      8.77    5.70    8.09   11.27               283.85          38.26
+
+                                                 0          1
+T (yr)                                          1         50
+Hs BM+GEV (m)                                8.54      12.65
+Hs POT+GPD (m)                               8.81      11.94
+Hs design (m)                                8.81      12.65
+Tp design (s)                               13.59      15.75
+Tp range 10-90% (s)                     12.8-14.5  14.8-16.8
+DNV Tp range sqrt(13Hs)-sqrt(30Hs) (s)  10.7-16.3  12.8-19.5
+Mean dir (deg from)                        273.83     273.83
+Dir circ sd (deg)                           19.46      19.46
+Hmax ~1.86 Hs (m)                           16.39      23.53
