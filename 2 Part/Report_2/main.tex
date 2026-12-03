@@ -1,0 +1,547 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\sisetup{detect-all}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\Hs}{H_{s}}
+\newcommand{\Tp}{T_{p}}
+\newcommand{\question}[1]{\par\smallskip\noindent\colorbox{blue!6}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Q:} \emph{#1}}}\par\smallskip}
+
+% Python listings (Annex B)
+\lstdefinestyle{py}{language=Python,basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},numbers=left,numberstyle=\tiny\color{gray},
+  frame=single,rulecolor=\color{gray!50},backgroundcolor=\color{gray!4},
+  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+  literate={°}{{$^\circ$}}1 {→}{{$\rightarrow$}}1 {–}{{--}}1 {λ}{{$\lambda$}}1 {θ}{{$\theta$}}1 {≈}{{$\approx$}}1 {×}{{$\times$}}1 {±}{{$\pm$}}1 {è}{{\`e}}1}
+\lstset{style=py}
+
+% Logos in the upper corners of the first page (same as Report I)
+\newcommand{\logos}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0pt] at ([xshift=1.8cm,yshift=-1.2cm]current page.north west)
+      {\IfFileExists{figures/logo_polytechnique.png}{\includegraphics[height=2cm]{figures/logo_polytechnique.png}}{}};
+    \node[anchor=north east,inner sep=0pt] at ([xshift=-1.5cm,yshift=-1.0cm]current page.north east)
+      {\IfFileExists{figures/logo_ensta.jpg}{\includegraphics[height=1.45cm]{figures/logo_ensta.jpg}}{}};
+  \end{tikzpicture}}
+
+\title{\logos\textbf{Offshore Wind Turbine Project -- Report II}\\[4pt]
+\large Wave modelling: design sea states, satellite observation,\\
+nearshore ray tracing and wave loads off western Brittany}
+\author{Jean Derin Bourdon\\ \small Sea States, Wave Propagation and Ocean Wave Energy (SSWPOWE) -- ENPC}
+\date{4 December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+This report propagates the offshore wave climate of Report I to the coast and turns it into loads on a structure.
+An extreme value analysis of the 30-year Copernicus hindcast gives the design storms
+$\Hs=\SI{8.8}{m}$, $\Tp=\SI{13.6}{s}$ (1 year) and $\Hs=\SI{12.7}{m}$, $\Tp=\SI{15.8}{s}$ (50 years), both from \SI{274}{\degree}.
+A cloud-free Sentinel-2 image (8 April 2026) shows the swell shortening from \SI{263}{m} to \SI{179}{m} and turning by about \SI{100}{\degree} as it enters Douarnenez Bay, a refraction that the 3-km regional wave model misses.
+Ray tracing on GMRT bathymetry reproduces this direction within \SI{7}{\degree} and shows that refraction, not shoaling, controls the nearshore height: from a focusing zone at Cap de la Chèvre ($H\approx\SI{10}{m}$, depth-limited) to a shadow off Morgat ($H\approx0$).
+At the selected nearshore point ($h=\SI{23}{m}$) the design waves are $\Hs=\SI{6.2}{m}$ (1 yr) and \SI{6.7}{m} (50 yr).
+Froude-scaled tank data, the Morison equation and MacCamy--Fuchs theory agree within \SI{10}{\percent} for a \SI{2}{m}-radius cylinder (\SI{\approx 0.21}{MN}); at the site the 50-year load is $\approx\SI{1.0}{MN}$, with drag no longer negligible ($KC\approx17$).
+\end{abstract}
+
+%====================================================================
+\section{Introduction}
+%====================================================================
+
+Report I characterised the mean wave climate at a candidate floating wind site \SI{50}{km} west of the Pointe du Raz (\SI{47.969}{\degree N}, \SI{5.494}{\degree W}, $h=\SI{68.5}{m}$), using the CMEMS global wave reanalysis at the nearest grid point (\SI{48.0}{\degree N}, \SI{5.4}{\degree W}, $h\approx\SI{110}{m}$).
+This second report covers the wave modelling part of the project and follows the chain
+\emph{offshore design storms} $\rightarrow$ \emph{observation} $\rightarrow$ \emph{nearshore propagation} $\rightarrow$ \emph{loads}:
+\begin{itemize}
+  \item Section~\ref{sec:ib}: extreme wave conditions (Part I.B, not included in Report I), which give the offshore design states;
+  \item Section~\ref{sec:2a}: Sentinel-2 satellite observation of swell and validation of the Copernicus model (Part 2a);
+  \item Section~\ref{sec:2b}: nearshore ray tracing of the design storms into Douarnenez Bay (Part 2b);
+  \item Section~\ref{sec:2c}: wave loads on a vertical cylinder, from Froude-scaled tank data and the Morison equation (Part 2c).
+\end{itemize}
+The offshore site is too deep for refraction, so, as allowed by the handouts, Parts 2a and 2b use the nearest coastal area exposed to the same swell: the Iroise Sea and Douarnenez Bay (Fig.~\ref{fig:map}).
+All numbers come from Python scripts; the key parts of the code are given in Annex~\ref{app:code}.
+
+%====================================================================
+\section{Design wave conditions (Part I.B recap)}\label{sec:ib}
+%====================================================================
+
+\paragraph{Method.}
+The same 30-year, 3-hourly CMEMS series as Report I (1996--2025, \num{87664} sea states) was analysed with two methods \cite{coles2001}:
+\begin{itemize}
+  \item \textbf{Block maxima (BM) + GEV:} one maximum per year (30 values, \SIrange{7.4}{12.2}{m}), maximum-likelihood fit, return level from $F=\exp(-1/T)$. A Gumbel fit is shown as a sensitivity case (it is not rejected by a likelihood-ratio test, $p=0.32$).
+  \item \textbf{Peaks over threshold (POT) + GPD:} threshold $u=\SI{7.0}{m}$ (99\textsuperscript{th} percentile), 48-h declustering, 131 independent storms (4.4 per year). The threshold was chosen where the mean residual life is linear and the shape parameter is stable; changing $u$ from 6 to \SI{8}{m} moves the 50-yr value by less than \SI{0.3}{m}.
+\end{itemize}
+Confidence intervals are 95\,\% parametric bootstrap (1000 resamples).
+The dataset has $T_{m02}$ but no peak period, so $\Tp=1.285\,T_{m02}$ (JONSWAP, $\gamma=3.3$), with $T_{m02}$ taken from a power-law fit $T_{m02}=4.37\,\Hs^{0.41}$ on the storm peaks.
+
+\begin{table}[H]
+\centering\small
+\caption{Return levels of $\Hs$ at \SI{48.0}{\degree N}, \SI{5.4}{\degree W} (95\,\% bootstrap intervals in brackets).}
+\label{tab:rl}
+\begin{tabular}{lcc}
+\toprule
+Method & $\Hs$ 1 yr (m) & $\Hs$ 50 yr (m) \\
+\midrule
+Block maxima + GEV ($\xi=+0.14$) & 8.54 [8.25--8.90] & 12.65 [10.50--17.00] \\
+Block maxima + Gumbel            & 8.59 [8.29--8.95] & 11.90 [10.85--12.94] \\
+POT + GPD ($u=\SI{7}{m}$, $\xi=-0.17$) & 8.81 [8.46--9.14] & 11.94 [10.80--12.95] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.47\linewidth}\includegraphics[width=\linewidth]{figures/return_levels_BM_vs_POT.pdf}\end{minipage}\hfill
+\begin{minipage}[c]{0.51\linewidth}\includegraphics[width=\linewidth]{figures/extremes_period_direction.pdf}\end{minipage}
+\caption{Left: return levels of $\Hs$ from BM+GEV, BM+Gumbel and POT+GPD (shaded: 95\,\% CI); the dashed line marks 50 years. Right: period and direction of the extreme events. Fit diagnostics are in Annex~\ref{app:fig}.}
+\label{fig:ib}
+\end{figure}
+
+\paragraph{Results.}
+The methods agree within \SI{0.3}{m} at 1 year. At 50 years, POT and Gumbel give \SI{11.9}{m} and GEV \SI{12.7}{m}; all intervals overlap, so the difference is not significant.
+The GEV tail is heavy ($\xi>0$) because of the five largest winters (Dec 2007, Mar 2008, Feb 2014, Feb 2020, Jan 1998), which explains its very wide upper bound.
+POT uses 131 storms instead of 30 maxima and is the more reliable estimate; the GEV value is kept as a conservative choice for survival design.
+Storms are concentrated in a narrow westerly sector (mean \SI{274}{\degree}, circular s.d.\ \SI{19}{\degree}), about \SI{10}{\degree} south of the all-sea-state mean (\SI{284}{\degree}).
+The design states (Table~\ref{tab:design}) lie within the DNV range $\sqrt{13\Hs}\le\Tp\le\sqrt{30\Hs}$ \cite{dnv2010}.
+A modified I-FORM contour (MHKiT) gives a higher 50-yr $\Hs$ (\SI{16}{m}) because its fit is driven by the bulk of the correlated 3-hourly data, so the univariate values are retained.
+
+\begin{table}[H]
+\centering\small
+\caption{Offshore design sea states used in Parts 2b and 2c. $H_{max}\approx1.86\,\Hs$ is the most probable maximum wave in a 3-hour storm.}
+\label{tab:design}
+\begin{tabular}{lccccc}
+\toprule
+Return period & $\Hs$ (m) & $\Tp$ (s) [10--90\,\%] & Direction (from) & Spread & $H_{max}$ (m) \\
+\midrule
+1 year   & 8.8 (POT)  & 13.6 [12.8--14.5] & \SI{274}{\degree} & $\pm$\SI{19}{\degree} & 16.4 \\
+50 years & 12.7 (GEV) & 15.8 [14.8--16.8] & \SI{274}{\degree} & $\pm$\SI{19}{\degree} & 23.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%====================================================================
+\section{Part 2a -- Satellite wave analysis and model validation}\label{sec:2a}
+%====================================================================
+
+\paragraph{Site metadata.}
+The Copernicus Browser archive was searched for a cloud-free scene with visible swell. The image used is Sentinel-2C, Level-2A, tile 30UUU, acquired on \textbf{8 April 2026 at 11:27:52 UTC} (0\,\% cloud over the tiles).
+Two $\SI{2}{km}\times\SI{2}{km}$ tiles (200$\times$200 pixels at \SI{10}{m}) were cropped on the same swell field (Fig.~\ref{fig:map}):
+\begin{itemize}
+  \item \textbf{Tile A (offshore):} \SI{48.164}{\degree N}, \SI{4.748}{\degree W}, entrance of Douarnenez Bay, $h_A\approx\SI{47}{m}$ (range 38--51 m);
+  \item \textbf{Tile B (nearshore):} \SI{48.209}{\degree N}, \SI{4.478}{\degree W}, off Morgat (Crozon peninsula), $h_B\approx\SI{13}{m}$ (range 0--20 m).
+\end{itemize}
+Depths are 2-km box means from the GMRT grid (\SI{\approx120}{m}, mean sea level).
+Model values come from the CMEMS regional IBI wave model (0.027\textdegree, $\approx$\SI{3}{km}, hourly) \cite{ibi}, interpolated to the overpass time at the cell nearest each tile.
+The Part I CMEMS point (\SI{110}{m} deep) gives at the same hour $\Hs=\SI{3.1}{m}$, $\Tp=\SI{13.3}{s}$ from \SI{284}{\degree}: a single westerly swell (the wind sea has $\Hs<\SI{0.4}{m}$).
+
+\paragraph{Method.}
+The FFT uses band B08 (near infrared, 16-bit), because the 8-bit true-colour export has only a few grey levels over water.
+The course routine was used with three changes: the image is flipped so that $+y$ points north (otherwise directions are mirrored), a \SI{1}{km} high-pass removes slow glint gradients, and the peak is searched in the swell band \SIrange{50}{400}{m}.
+Of the two \SI{180}{\degree}-ambiguous peaks, the one coming from the open sea is kept.
+The manual wavelength is the distance between the first and last crest divided by $N-1$, counted along a transect perpendicular to the crests through the tile centre (the equivalent of the browser \emph{Measure distance} tool, applied to the exported image).
+The theoretical wavelength solves $\omega^2=gk\tanh kh$ with the model $\Tp$ and the local depth.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig_tiles_spectra.png}
+\caption{(a1, b1) Sentinel-2 B08 tiles A and B (contrast stretched), with the measurement transect (orange) and the counted crests (red). (a2, b2) Brightness along the transect. (a3, b3) 2D wavenumber spectrum $E(k_x,k_y)$; the star is the retained peak, the orange dot its \SI{180}{\degree} twin; circles mark $\lambda=100$, 200 and \SI{300}{m}.}
+\label{fig:tiles}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Comparative diagnostics: Sentinel-2C (8 April 2026, 11:28 UTC) versus the CMEMS IBI wave model. FFT uncertainty is half a wavenumber bin ($\Delta k=2\pi/\SI{2}{km}$).}
+\label{tab:2a}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Location & $h$ (m) & $\Tp$ (s) & $\Hs$ (m) & $\theta_{model}$ (from) & $\lambda_{theory}$ (m) & Manual $\lambda$ (m) & 2D FFT $\lambda$ (m) & $\theta_{FFT}$ (from) \\
+\midrule
+Tile A (offshore)  & 47 & 13.2 & 2.67 & \SI{283}{\degree} & 233 & 266 (7 crests) & 263 $\pm$ 17 & \SI{293}{\degree} \\
+Tile B (nearshore) & 13 & 12.6 & 0.24 & \SI{246}{\degree} & 135 & 193 (9 crests) & 179 $\pm$ 8  & \SI{190}{\degree} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Discussion.}
+\textbf{Wavelength shortening} is clearly observed: the FFT wavelength drops from \SI{263}{m} at Tile A to \SI{179}{m} at Tile B (\SI{-32}{\percent}), and the crest counts agree (266 $\rightarrow$ \SI{193}{m}). At constant period, $k$ must increase as $h$ decreases, so this is the signature of shoaling.
+The drop is smaller than linear theory predicts (233 $\rightarrow$ \SI{135}{m}), and both observed wavelengths are longer than $\lambda_{theory}$. Three effects explain this: (i) the depths are referred to mean sea level while the tidal range at Brest is 4--7 m; (ii) Tile B is not uniform (0--20 m), and the clearest crests, which set the spectral peak, come from its deeper outer half; (iii) sun-glint imaging favours the longest waves, and a dominant period of \SI{\approx14}{s} instead of the model's \SI{13.2}{s} would close the gap at Tile A. The FFT resolution (\SI{\pm17}{m} at Tile A) is of the same order.
+
+\textbf{Directions.} Offshore, the satellite and the model agree: \SI{293}{\degree} against \SI{283}{\degree}, about one FFT direction bin and within the swell directional spreading.
+Nearshore they disagree strongly: the crests at Tile B are almost parallel to the Crozon shore and arrive from \SI{190}{\degree} (SSW), while IBI still gives \SI{246}{\degree}. The waves have turned by about \SI{100}{\degree} around Cap de la Chèvre, and a 3-km grid cell that straddles the cape cannot resolve this refraction. The same grid smoothing explains the very small model $\Hs$ at Tile B (\SI{0.24}{m}), whereas the image shows coherent swell crests.
+On the satellite side, the limits are the \SI{10}{m} pixel (enough for swell, not for wind sea), the dependence of the signal on the glint geometry and on surface slicks, and the \SI{180}{\degree} ambiguity of a single image, which had to be resolved with the coastline. Section~\ref{sec:2b} tests whether ray tracing reproduces the observed turning.
+
+%====================================================================
+\section{Part 2b -- Nearshore wave modelling by ray tracing}\label{sec:2b}
+%====================================================================
+
+\paragraph{Offshore inputs.}
+The inputs are the Part I.B design storms of Table~\ref{tab:design} at the Part I CMEMS point: 1 yr ($\Hs=\SI{8.81}{m}$, $\Tp=\SI{13.6}{s}$, $L_0=\SI{288}{m}$) and 50 yr ($\Hs=\SI{12.65}{m}$, $\Tp=\SI{15.8}{s}$, $L_0=\SI{387}{m}$), from \SI{274}{\degree}.
+They are physical: the steepness $\Hs/L_0\approx0.03$ is well below the breaking limit (0.14) and typical of winter Atlantic swell.
+Coming from \SI{274}{\degree}, the waves travel towards \SI{94}{\degree} (ESE), straight into the mouth of the bay. In the code convention (counter-clockwise from east, direction of travel) this gives $\theta_0=270^\circ-274^\circ=-4^\circ$, with \texttt{incoming\_wave\_side='left'}.
+
+\paragraph{Bathymetry and domain.}
+The domain is \SIrange{5.05}{4.20}{\degree W} $\times$ \SIrange{48.00}{48.38}{\degree N} (63$\times$\SI{42}{km}, Fig.~\ref{fig:map}). The GMRT grid \cite{gmrt} was downloaded in ArcASCII format and block-averaged to \SI{0.0022}{\degree} (the cell size of the course demo).
+The course demo was run first and reproduced the expected test case.
+The west boundary is in 31--90 m of water (mean 68 m, $h/L_0=0.17$--0.23): intermediate, not fully deep water, since the Iroise Sea is no deeper within \SI{40}{km} of the coast. The reference group velocity $c_{g,0}$ is therefore taken at the Part I point ($h=\SI{110}{m}$), so that the shoaling coefficient includes this first stretch.
+Two changes were needed: (i) the depth is smoothed with a 2-cell Gaussian ($\approx$\SI{400}{m}), because ray theory requires a depth that varies slowly over a wavelength, and without smoothing sub-wavelength bumps made the rays chaotic; (ii) a bug was fixed in the course solver, where the $y$-gradient of $\sigma$ used $dx$ instead of $dy$ (this over-estimated N--S refraction by \SI{\approx50}{\percent} since $dy\approx1.5\,dx$).
+
+\begin{figure}[tbp]
+\centering
+\begin{minipage}[c]{0.40\linewidth}\includegraphics[width=\linewidth]{figures/fig_location_map.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.58\linewidth}\includegraphics[width=\linewidth]{figures/fig1_domain.png}\end{minipage}
+\caption{Left: location of the Sentinel-2 tiles and of the nearest IBI cells (Part 2a). Right: GMRT bathymetry of the ray-tracing domain; waves enter along the red west edge. F (focusing), S (shadow, = Tile B) and H (handoff) are the points analysed below.}
+\label{fig:map}
+\end{figure}
+
+\paragraph{Numerical setup.}
+Table~\ref{tab:num} lists the parameters changed from the demo.
+To check the time step, the 50-yr case was run with 25 rays and $n_t=1000$, 2000, 4000 and 8000 (Annex Fig.~\ref{fig:nt}). With $n_t=4000$ the ray paths differ from the $n_t=8000$ reference by a median of \SI{15}{m} (max.\ \SI{92}{m}, less than one grid cell), and $H$ at the handoff point changes by less than \SI{2}{\percent}. Before smoothing, the same test gave deviations of several kilometres, a sign that ray theory was being used beyond its validity rather than a time-step problem.
+
+\begin{table}[H]
+\centering\small
+\caption{Parameters changed from the course demo.}
+\label{tab:num}
+\begin{tabular}{lll}
+\toprule
+Parameter & Demo & Part 2b \\
+\midrule
+Bathymetry file & Long Island test case & \texttt{GMRT\_douarnenez\_iroise.asc} (smoothed) \\
+\texttt{incoming\_wave\_side}, $\theta_0$ & bottom, \SI{100}{\degree} & left, \SI{-4}{\degree} (from \SI{274}{\degree}) \\
+\texttt{wave\_period} & 20 s & 13.59 s (1 yr), 15.75 s (50 yr) \\
+Duration $T$ & 1.5 h & 2.5 h (rays reach the coast in $\approx$40 min) \\
+\texttt{nb\_wave\_rays} & 300 & 1000 (high density), 21 (low density) \\
+$n_t$ & 1200 & 4000 ($dt=\SI{2.25}{s}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/fig2_rays_50yr.png}
+\caption{50-yr storm ($\Tp=\SI{15.75}{s}$, from \SI{274}{\degree}). Left: rays (1 in 4 shown), whole domain and zoom on Douarnenez Bay. Right: relative energy flux density (ray density in $0.5\times\SI{0.5}{km}$ boxes divided by its offshore value, $\approx K_r^2$). The 1-yr case is in Annex Fig.~\ref{fig:rays1}.}
+\label{fig:rays}
+\end{figure}
+
+\paragraph{Ray propagation.}
+The 1000 rays, launched every \SI{42}{m} along the west edge, cross the Iroise Sea, enter the bay between Cap de la Chèvre and Cap Sizun and reach every part of it except the lee of the cape (Fig.~\ref{fig:rays}).
+Refraction is strong: rays bend by up to \SI{80}{\degree} around Cap de la Chèvre, and those reaching the Morgat bight arrive from the SSW (\SIrange{195}{210}{\degree}). The Chaussée de Sein reef and the shoals off Camaret streak the whole Iroise Sea with bands of convergence and divergence.
+The longer 50-yr period feels the bottom earlier and refracts more, so fewer of its rays go straight into the eastern bay.
+
+\paragraph{Wave height: shoaling and refraction.}
+The energy maps show a \textbf{focusing zone F} on the submerged spur off Cap de la Chèvre (\SI{48.158}{\degree N}, \SI{4.558}{\degree W}, $h=\SI{17}{m}$; 1.4--1.8 times the offshore flux, rays cross) and a \textbf{shadow zone S} in the Morgat bight (Tile B), which almost no ray reaches.
+For each point a 21-ray fan was then launched from the band of the west edge whose rays reach the point (Fig.~\ref{fig:low}). The two rays bracketing the point give $b_0$ and $b$, measured perpendicular to the local wave direction, and
+\begin{equation}
+H = H_0\,\underbrace{\sqrt{c_{g,0}/c_g(h)}}_{K_s}\;\underbrace{\sqrt{b_0/b}}_{K_r}.
+\end{equation}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig4_lowdensity.png}
+\caption{Low-density fans (21 rays) aimed at F, S and H for the 1-yr (top) and 50-yr (bottom) storms. Red: the two rays bracketing the point; white: the spacing $b$.}
+\label{fig:low}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Hand calculation of $H$ from two bracketing rays. $\sqrt{E}$ is the refraction coefficient from the 1000-ray energy map, $H^{dens}$ the corresponding height.}
+\label{tab:hand}
+\begin{tabular}{llrrrccccc}
+\toprule
+Point & Case & $h$ (m) & $b_0$ (m) & $b$ (m) & $K_s$ & $K_r$ & \textbf{$H$ (m)} & $\sqrt{E}$ / $H^{dens}$ (m) & $\theta$ (from) \\
+\midrule
+F (focusing) & 1 yr  & 17.2 & 178 & 132  & 1.02 & 1.16 & \textbf{10.5} & 1.35 / 12.2 & \SI{256}{\degree} \\
+F (focusing) & 50 yr & 17.2 & 165 & 586  & 1.11 & 0.53 & \textbf{7.4}  & 1.17 / 16.3 & \SI{252}{\degree} \\
+S (shadow)   & 1 yr  & 16.0 & --  & --   & --   & $\approx0$ & \textbf{$\approx$0} & 0 / 0 & -- \\
+S (shadow)   & 50 yr & 16.0 & 129 & 6782 & 1.12 & 0.14 & \textbf{2.0}  & 0.24 / 3.3 & \SI{195}{\degree} \\
+H (handoff)  & 1 yr  & 23.0 & 224 & 776  & 0.98 & 0.54 & \textbf{4.6}  & 0.71 / 6.2 & \SI{274}{\degree} \\
+H (handoff)  & 50 yr & 23.0 & 271 & 2282 & 1.05 & 0.34 & \textbf{4.6}  & 0.50 / 6.7 & \SI{279}{\degree} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Focusing versus shadow.} For the 1-yr storm, $H\approx\SI{10.5}{m}$ at F and $\approx0$ at S, only \SI{7}{km} away. $K_s$ stays between 0.94 and 1.12 everywhere while $K_r$ ranges from 0 to above 1.2: \emph{refraction, not shoaling, controls the nearshore wave height}.
+The density estimate is higher than the two-ray one (1.3--2 times at F and H) because it adds all ray families crossing a box, including rays that have already crossed upstream.
+
+\textbf{Validity of linear theory.} At H ($h=\SI{23}{m}$), $H/h\approx0.2$--0.3 and $U_r=HL^2/h^3\approx13$--18 $<26$: weakly non-linear intermediate-depth waves, far from breaking, so linear theory is acceptable. At F ($h=\SI{17}{m}$), $H/h\approx0.6$--0.7 and $U_r\approx55$: the 1-yr wave is at the breaking limit for irregular waves ($\Hs/h\approx0.55$--0.6) and the 50-yr wave would break, so linear theory fails and the real height is depth-limited to $\approx\SI{10}{m}$.
+
+\paragraph{Comparison with Copernicus and model limitations.}
+The global product (0.2\textdegree) has no grid point inside the bay; IBI (3 km) resolves the bay but not the cape. To compare like with like, the 8 April 2026 swell of Part 2a (\SI{3.1}{m}, \SI{13.3}{s}, from \SI{285}{\degree}) was also traced (Table~\ref{tab:apr8}).
+
+\begin{table}[H]
+\centering\small
+\caption{8 April 2026 swell: ray tracing versus IBI and the Sentinel-2 FFT (Part 2a).}
+\label{tab:apr8}
+\begin{tabular}{lccccccc}
+\toprule
+ & $h$ (m) & $\Hs$ rays, hand / density (m) & $\Hs$ IBI (m) & $\theta$ rays & $\theta$ IBI & $\theta$ Sentinel-2 \\
+\midrule
+Tile A & 47 & 1.98 / 1.83 & 2.67 & \SI{277}{\degree} & \SI{283}{\degree} & \SI{293}{\degree} \\
+Tile B & 16 & 1.45 / 1.67 & 0.24 & \textbf{\SI{197}{\degree}} & \SI{246}{\degree} & \textbf{\SI{190}{\degree}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rays reach Tile B from \SI{197}{\degree}, within \SI{7}{\degree} of the satellite (\SI{190}{\degree}), while IBI gives \SI{246}{\degree}: ray tracing reproduces the \SI{\approx90}{\degree} turning that the coarse model misses (Annex Fig.~\ref{fig:apr8}). It also gives \SIrange{1.5}{1.7}{m} at Tile B instead of \SI{0.24}{m}, consistent with the well-defined crests in the image.
+The \textbf{sub-grid effects} revealed are the focusing on the cape spur (2--3 times the offshore flux over a band $\approx$\SI{1}{km} wide), the sharp shadow and very oblique arrival at Morgat, and the streaks behind the Sein reef; none can be represented on a 3--20 km grid.
+The ray method \textbf{breaks down} at caustics (tip of the cape, behind the Sein reef), where rays cross, $b\rightarrow0$ and the formula diverges (at F for 50 yr the result depends on which rays are picked: 7.4 m vs 16 m); in geometric shadows (S, 1 yr: $H=0$); and wherever rays have crossed several times.
+\textbf{Missing physics:} \emph{diffraction}, the main omission here, would spread energy out of the caustic at F and into the shadow at S; \emph{depth-limited breaking} ($Q_{db}$) caps $\Hs$ at $\approx0.55$--$0.6\,h$ and is active at F but not at H; \emph{bottom friction} ($Q_{bot}$) over 20--40 km of shelf would remove a few to \SI{\approx15}{\percent} of the energy. Tidal currents (1--2 m/s in the Raz de Sein), the tidal range, directional spreading ($\pm\SI{19}{\degree}$, which smooths caustics) and local wind growth are also not included.
+
+\textbf{Bonus.} At Tile A the storms are reduced by 10--30\,\% from offshore (1 yr: 6.3--7.8 m), consistent with the 14\,\% reduction given by IBI on 8 April between the Part I point and Tile A. No buoy record was used; the Pierres Noires buoy (CANDHIS) would be the next check.
+
+\paragraph{Handoff to Part 2c.}
+Point H, in the open eastern bay (\SI{48.132}{\degree N}, \SI{4.378}{\degree W}, $h=\SI{23}{m}$), is reached directly by the rays for both storms, is clear of the caustic and the shadow, and is deep enough for the waves not to break.
+The conservative (density) value is kept as the design height (Table~\ref{tab:handoff}).
+The 50-yr storm loses more height than the 1-yr one, because its longer period refracts more towards the cape, so the two nearshore heights end up close.
+
+\begin{table}[H]
+\centering\small
+\caption{Nearshore design waves at point H. $H_{max}=\min(1.86\,\Hs,\,0.78\,h)$.}
+\label{tab:handoff}
+\begin{tabular}{lccccccc}
+\toprule
+Return period & Location & $h$ (m) & $\Hs$ offshore (m) & \textbf{$\Hs$ nearshore (m)} & $H_{max}$ (m) & $\Tp$ (s) & $\theta$ (from) \\
+\midrule
+1 yr  & \SI{48.132}{\degree N}, \SI{4.378}{\degree W} & 23.0 & 8.81  & \textbf{6.2} & 11.5 & 13.6 & \SI{274}{\degree} \\
+50 yr & \SI{48.132}{\degree N}, \SI{4.378}{\degree W} & 23.0 & 12.65 & \textbf{6.7} & 12.4 & 15.8 & \SI{279}{\degree} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%====================================================================
+\section{Part 2c -- Wave loads on a vertical cylinder}\label{sec:2c}
+%====================================================================
+
+Laboratory data: Huseby \& Grue \cite{huseby2000}, regular waves in $h=\SI{0.6}{m}$. Linear theory, $g=\SI{9.81}{m/s^2}$, fresh water in the tank ($\rho=\SI{1000}{kg/m^3}$) and sea water at full scale (\SI{1025}{kg/m^3}).
+
+\subsection*{Part A: Froude scaling of the laboratory data}
+
+\question{(1) Wavelengths of the test conditions; deep, intermediate or shallow? (2) Values of $kR$ and $D/L$.}
+
+\begin{table}[H]
+\centering\small
+\caption{Laboratory conditions ($h=\SI{0.6}{m}$), $L$ from $\omega^2=gk\tanh kh$.}
+\label{tab:lab}
+\begin{tabular}{cccccccc}
+\toprule
+$R$ (cm) & $f$ (Hz) & $T$ (s) & $L$ (m) & $h/L$ & Regime & $kR$ & $D/L$\\
+\midrule
+3 & 1.171 & 0.854 & 1.136 & 0.53 & deep & 0.166 & 0.053\\
+3 & 1.300 & 0.769 & 0.923 & 0.65 & deep & 0.204 & 0.065\\
+3 & 1.425 & 0.702 & 0.769 & 0.78 & deep & 0.245 & 0.078\\
+3 & 1.615 & 0.619 & 0.599 & 1.00 & deep & 0.315 & 0.100\\
+4 & 1.009 & 0.991 & 1.513 & 0.40 & intermediate & 0.166 & 0.053\\
+4 & 1.123 & 0.890 & 1.233 & 0.49 & intermediate ($\approx$ deep) & 0.204 & 0.065\\
+4 & 1.399 & 0.715 & 0.798 & 0.75 & deep & 0.315 & 0.100\\
+4 & 1.532 & 0.653 & 0.665 & 0.90 & deep & 0.378 & 0.120\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Six cases are deep water ($h/L>0.5$); the two lowest frequencies on the large cylinder are just inside intermediate depth but $\tanh kh\ge0.99$, so they behave almost as deep-water waves.
+Both cylinders share three values of $kR$ (0.166, 0.204, 0.315), so the same diffraction parameter is tested at two sizes. All cases have $D/L\le0.12<0.2$: diffraction is weak and the Morison formulation applies.
+
+\question{(3) Can the results be used for $R=\SI{2}{m}$ in $h=\SI{40}{m}$? Which cylinder, and what scale ratio $E_x$?}
+
+Froude similarity requires the same Froude number and geometric similarity, so all lengths must scale by the same $E_x$.
+With $R=\SI{3}{cm}$: $2/0.03=40/0.6=\mathbf{66.7}$, so radius and depth are both similar. With $R=\SI{4}{cm}$, $2/0.04=50\ne66.7$ (it would model a 30-m deep site).
+\textbf{Yes, with the 3-cm cylinder and $E_x=66.7$.} Times scale as $\sqrt{E_x}=8.165$ and forces as $(\rho_p/\rho_m)E_x^3$. The Reynolds number is not kept ($\approx540$ times larger at full scale), which is acceptable because the flow is inertia-dominated (small $KC$, Q7).
+
+\question{(4) Full-scale $T$ and $L$; (5) amplitude $A$ and height $H$; (6) expected full-scale peak force.}
+
+\begin{table}[H]
+\centering\small
+\caption{Froude scaling of the Fig.~2 case of the handout ($R=\SI{3}{cm}$, $f=\SI{1.425}{Hz}$, $Ak=0.10$), $E_x=66.7$.}
+\label{tab:scale}
+\begin{tabular}{lccc}
+\toprule
+Quantity & Scale factor & Model & Full scale\\
+\midrule
+Period $T$ & $\sqrt{E_x}$ & 0.702 s & \textbf{5.73 s}\\
+Wavelength $L$ & $E_x$ & 0.769 m & \textbf{51.3 m} (deep, $h/L=0.78$)\\
+Amplitude $A$ / height $H$ & $E_x$ & 1.22 / 2.45 cm & \textbf{0.82 / 1.63 m}\\
+Peak force $F$ & $(\rho_p/\rho_m)E_x^3$ & 0.75 N & \textbf{228 kN} (197--243)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$L$ solved directly at $h=\SI{40}{m}$, $T=\SI{5.73}{s}$ also gives \SI{51.3}{m} ($kh=4.9$ at both scales). $A_m=0.10/k_m=\SI{1.22}{cm}$ matches the elevation curve of Fig.~2 ($\approx\pm\SI{1.2}{cm}$).
+The force trace in the measurement window (35.1--42.1 s) oscillates between about $+0.75$ and $\SI{-0.73}{N}$; the peak was read as $F_m\approx\SI{0.75}{N}$ (reading range 0.65--0.80 N, the trace is noisy), giving $F_p=0.75\times1.025\times66.7^3\approx\SI{228}{kN}$.
+
+\subsection*{Part B: Morison equation and site application}
+
+\question{(7) For $R=\SI{2}{m}$, $h=\SI{40}{m}$, $T=\SI{5.73}{s}$: (a) $KC$ at $z=0$, inertia or drag? (b) $F_{I,max}$ with $C_M=2$ versus Q6 and MacCamy--Fuchs.}
+
+(a) $U_{max}(0)=\omega A/\tanh kh=\SI{0.89}{m/s}$ and $\mathbf{KC}=U_{max}T/D=\mathbf{1.28}$. Since $KC<5$ there is little flow separation: the load is \textbf{inertia-dominated} (the integrated drag amplitude with $C_D=1$ is only \SI{6.7}{kN}, 3\,\% of inertia).
+
+(b) $F_{I,max}=\rho C_M\frac{\pi D^2}{4}gA\tanh kh=1025\times2\times12.57\times9.81\times0.816=\mathbf{206}$\,\textbf{kN}.
+The three estimates agree within 10\,\% (Table~\ref{tab:q7}). At $D/L=0.078$ the MacCamy--Fuchs effective coefficient is 2.06 (Annex Fig.~\ref{fig:mf}): it only falls below 2 above $D/L\approx0.16$, so diffraction does not yet reduce the load and $C_M=2$ is a good approximation.
+The measured force corresponds to $C_M\approx2.2$. The remaining few percent come from effects that linear theory omits: the load on the free-surface zone between trough and crest and the higher harmonics studied by Huseby \& Grue (visible in the peaked force trace), plus a small drag contribution.
+
+\begin{table}[H]
+\centering\small
+\caption{Full-scale peak horizontal force ($R=\SI{2}{m}$, $h=\SI{40}{m}$, $T=\SI{5.73}{s}$, $A=\SI{0.82}{m}$).}
+\label{tab:q7}
+\begin{tabular}{lcc}
+\toprule
+Estimate & $F_{max}$ (kN) & Ratio to lab\\
+\midrule
+Froude-scaled measurement (Q6) & 228 (197--243) & 1.00\\
+Morison inertia, $C_M=2.0$ & 206 & 0.90\\
+MacCamy--Fuchs ($C_{M,\mathrm{eff}}=2.06$) & 212 & 0.93\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\question{(8) Apply the nearshore conditions from Part 2b to a column of radius \SI{2}{m}: $D/L$, $KC$, validity of Morison, $F_{I,max}$ and $F_{D,max}$ ($C_M=2$, $C_D=1$).}
+
+The Part 2b states at point H are used (Table~\ref{tab:handoff}), with the design regular wave $H_{max}$ and $T=\Tp$; the $\Hs$ cases and the offshore states are shown for comparison.
+Loads are integrated from the seabed to $z=0$:
+$F_{D,max}=\tfrac12\rho C_D D\left(\frac{\omega A}{\sinh kh}\right)^2\left[\frac{\sinh 2kh}{4k}+\frac h2\right]$; since $F_I$ and $F_D$ are \SI{90}{\degree} out of phase, $F_{max}=F_I$ if $F_I\ge2F_D$, else $F_D+F_I^2/(4F_D)$.
+
+\begin{table}[H]
+\centering\small
+\caption{Site loads on a cylinder of radius $R=\SI{2}{m}$ ($C_M=2.0$, $C_D=1.0$).}
+\label{tab:q8}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Case & $H$ (m) & $T$ (s) & $h$ (m) & $L$ (m) & $D/L$ & $KC$ & $F_{I,max}$ (MN) & $F_{D,max}$ (MN) & $F_{max}$ (MN)\\
+\midrule
+\textbf{Nearshore 50 yr, $H_{max}$} & 12.4 & 15.75 & 23.0 & 222 & 0.018 & 17.0 & 0.90 & 0.68 & \textbf{0.98}\\
+Nearshore 50 yr, $\Hs$ & 6.67 & 15.75 & 23.0 & 222 & 0.018 & 9.1 & 0.48 & 0.20 & 0.48\\
+Nearshore 1 yr, $H_{max}$ & 11.5 & 13.59 & 23.0 & 187 & 0.021 & 13.9 & 0.94 & 0.56 & 0.96\\
+Nearshore 1 yr, $\Hs$ & 6.18 & 13.59 & 23.0 & 187 & 0.021 & 7.5 & 0.51 & 0.16 & 0.51\\
+\midrule
+Offshore 50 yr, $H_{max}$ ($h=\SI{68.5}{m}$) & 23.6 & 15.8 & 68.5 & 335 & 0.012 & 21.6 & 2.56 & 1.96 & 2.80\\
+Offshore 1 yr, $H_{max}$ ($h=\SI{68.5}{m}$) & 16.4 & 13.6 & 68.5 & 267 & 0.015 & 13.9 & 1.91 & 0.85 & 1.91\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Morison is valid:} $D/L=0.018\ll0.2$, the cylinder is slender and diffraction is negligible ($C_{M,\mathrm{eff}}=2.01$). The 50-yr $H_{max}$ wave is at 69\,\% of the Miche limit ($H/h=0.54$): steep but not breaking.
+\textbf{Inertia and drag:} for the 50-yr $H_{max}$ wave $KC=17$, so both terms matter: drag is 76\,\% of inertia and the combined peak is $F_{max}\approx\SI{0.98}{MN}$ ($F_{I,max}=\SI{0.90}{MN}$, $F_{D,max}=\SI{0.68}{MN}$). For the 1-yr $H_{max}$ wave inertia just controls the peak, and the $\Hs$ cases ($KC=7$--9) are inertia-dominated.
+\textbf{Effect of the propagation:} refraction and the depth limit reduce the design wave from \SI{23.6}{m} offshore to \SI{12.4}{m} at H, and the peak load from \SI{2.8}{MN} to \SI{\approx1.0}{MN}. The 1-yr and 50-yr loads are almost the same at H, so the return period matters much less nearshore than offshore. Compared with Q7, the load is 4--5 times larger and the physics changes from pure inertia in deep water ($KC\approx1$) to mixed inertia--drag in nearly shallow water ($KC\approx17$).
+\textbf{Limitations:} the Ursell number is $\approx50$ for the 50-yr wave, so it is in the cnoidal range; stream-function kinematics and Wheeler stretching up to the crest ($\approx$8--9 m above mean level) would increase the load. $C_M=2$, $C_D=1$ are rough at $KC\approx15$--20 (DNV suggests $C_M\approx1.6$--1.8, $C_D=0.65$--1.05 \cite{dnv2010}), and a range of periods around $\Tp$ should be checked.
+
+%====================================================================
+\section{Conclusion}
+%====================================================================
+
+\begin{itemize}
+  \item \textbf{Design storms (I.B).} Offshore, $\Hs=\SI{8.8}{m}$ / $\Tp=\SI{13.6}{s}$ (1 yr) and $\Hs=\SI{12.7}{m}$ / \SI{15.8}{s} (50 yr), from \SI{274}{\degree}\,$\pm$\,\SI{19}{\degree}. POT and BM agree within their confidence intervals; the GEV value is a conservative upper estimate.
+  \item \textbf{Satellite (2a).} Sentinel-2 shows the swell shortening by 32\,\% from 47 m to 13 m depth and turning by \SI{\approx100}{\degree} into the Morgat bight. Offshore, IBI agrees within \SI{10}{\degree}; nearshore, its 3-km grid misses the refraction and the swell height.
+  \item \textbf{Ray tracing (2b).} Refraction dominates over shoaling: $H$ varies from depth-limited ($\approx$\SI{10}{m}) at Cap de la Chèvre to $\approx0$ in its lee. The rays reproduce the satellite direction at Tile B within \SI{7}{\degree}. At H ($h=\SI{23}{m}$), $\Hs=\SI{6.2}{m}$ (1 yr) and \SI{6.7}{m} (50 yr).
+  \item \textbf{Loads (2c).} Froude-scaled tank data, Morison and MacCamy--Fuchs agree within 10\,\% ($\approx\SI{0.21}{MN}$). At the nearshore site the 50-yr peak load on a \SI{2}{m}-radius column is $\approx\SI{1.0}{MN}$, with drag contributing ($KC\approx17$); offshore it would be \SI{2.8}{MN}.
+  \item \textbf{Next steps.} Include diffraction and breaking with a phase-averaged spectral model (e.g.\ SWAN), validate against the Pierres Noires buoy, and use non-linear kinematics for the design loads.
+\end{itemize}
+
+%====================================================================
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{0pt}
+\bibitem{cmems} E.U. Copernicus Marine Service Information (CMEMS). \emph{Global Ocean Waves Reanalysis}, GLOBAL\_MULTIYEAR\_WAV\_001\_032. \url{https://doi.org/10.48670/moi-00022}.
+\bibitem{ibi} E.U. Copernicus Marine Service Information (CMEMS). \emph{Atlantic-Iberian Biscay Irish Ocean Wave Analysis and Forecast}, IBI\_ANALYSISFORECAST\_WAV\_005\_005.
+\bibitem{coles2001} S. Coles (2001). \emph{An Introduction to Statistical Modeling of Extreme Values}. Springer.
+\bibitem{dnv2010} DNV (2010). \emph{Environmental conditions and environmental loads}, DNV-RP-C205.
+\bibitem{s2} European Space Agency. Sentinel-2 Level-2A products, Copernicus Data Space Ecosystem. \url{https://browser.dataspace.copernicus.eu/}.
+\bibitem{gmrt} W.B.F. Ryan et al. (2009). Global Multi-Resolution Topography synthesis. \emph{Geochem. Geophys. Geosyst.}, 10, Q03014. \url{https://www.gmrt.org}.
+\bibitem{halsne2023} T. Halsne, K.H. Christensen, G. Hope, Ø. Breivik (2023). Ocean wave tracing v.1: a numerical solver of the wave ray equations for ocean waves on variable currents at arbitrary depths. \emph{Geosci. Model Dev.}, 16, 6515--6530.
+\bibitem{huseby2000} M. Huseby, J. Grue (2000). An experimental investigation of higher-harmonic wave forces on a vertical cylinder. \emph{J. Fluid Mech.}, 414, 75--103.
+\bibitem{maccamy1954} R.C. MacCamy, R.A. Fuchs (1954). Wave forces on piles: a diffraction theory. \emph{Tech. Memo 69}, Beach Erosion Board, US Army Corps of Engineers.
+\end{thebibliography}
+
+%====================================================================
+\clearpage
+\appendix
+\section*{Annex}
+\addcontentsline{toc}{section}{Annex}
+\renewcommand{\thesection}{\Alph{section}}
+\setcounter{section}{0}
+
+\section{Supplementary figures}\label{app:fig}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/BM_GEV_diagnostics.pdf}\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/POT_GPD_diagnostics.pdf}\end{minipage}
+\caption{Part I.B fit diagnostics: BM + GEV (left) and POT + GPD (right).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/POT_threshold_selection.pdf}
+\caption{Part I.B threshold selection: mean residual life and stability of the GPD parameters.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig2_rays_1yr.png}
+\caption{Part 2b: rays and relative energy flux density for the 1-yr storm ($\Tp=\SI{13.6}{s}$, from \SI{274}{\degree}).}
+\label{fig:rays1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig3_nt_sensitivity.png}
+\caption{Part 2b: 25 rays of the 50-yr case for $n_t=1000$, 2000, 4000 and 8000 ($T=\SI{2.5}{h}$). At $n_t=4000$ the paths are indistinguishable from the reference.}
+\label{fig:nt}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig5_apr8_validation.png}
+\caption{Part 2b: 8 April 2026 swell. Ray tracing (yellow) and the Sentinel-2 FFT (green) agree at both tiles; IBI (red) misses the refraction into the Morgat bight.}
+\label{fig:apr8}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{figures/maccamy_fuchs_cm.pdf}
+\caption{Part 2c: effective inertia coefficient from MacCamy--Fuchs theory versus $D/L$, with the lab case (Q7) and the site cases (Q8).}
+\label{fig:mf}
+\end{figure}
+
+\clearpage
+\section{Python code}\label{app:code}
+
+The complete scripts are in the project repository (\texttt{1 Part/2-Data Analysis/1-Code} and \texttt{2 Part/*/scripts}). The key parts are reproduced here.
+
+\subsection{Part I.B -- Extreme value analysis (\texttt{eva\_part1B.py})}
+\lstinputlisting[firstline=107,lastline=146,firstnumber=107]{code/eva_part1B.py}
+\lstinputlisting[firstline=204,lastline=219,firstnumber=204]{code/eva_part1B.py}
+\lstinputlisting[firstline=360,lastline=368,firstnumber=360]{code/eva_part1B.py}
+\lstinputlisting[firstline=465,lastline=478,firstnumber=465]{code/eva_part1B.py}
+
+\subsection{Part 2a -- 2D FFT of the Sentinel-2 tiles and dispersion check (\texttt{fft\_2a.py})}
+\lstinputlisting[firstline=7,lastline=23,firstnumber=7]{code/fft_2a.py}
+\lstinputlisting[firstline=36,lastline=38,firstnumber=36]{code/fft_2a.py}
+
+\subsection{Part 2b -- Ray tracing set-up and hand calculation of $H$}
+\textbf{\texttt{common.py}} (bathymetry smoothing, direction conversion, solver call, dispersion):
+\lstinputlisting[firstline=23,lastline=38,firstnumber=23]{code/common.py}
+\lstinputlisting[firstline=66,lastline=108,firstnumber=66]{code/common.py}
+\textbf{\texttt{run\_2b.py}} (two-ray spacing and $H=H_0K_sK_r$):
+\lstinputlisting[firstline=109,lastline=141,firstnumber=109]{code/run_2b.py}
+
+\subsection{Part 2c -- Dispersion, MacCamy--Fuchs and Morison loads (\texttt{wave\_loads\_2c.py})}
+\lstinputlisting[firstline=21,lastline=61,firstnumber=21]{code/wave_loads_2c.py}
+
+\end{document}
