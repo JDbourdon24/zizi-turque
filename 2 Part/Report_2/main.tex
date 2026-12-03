@@ -43,7 +43,7 @@
       {\IfFileExists{figures/logo_ensta.jpg}{\includegraphics[height=1.45cm]{figures/logo_ensta.jpg}}{}};
   \end{tikzpicture}}
 
-\title{\logos\textbf{Offshore Wind Turbine Project -- Report II}\\[4pt]
+\title{\logos\textbf{Ocean Sea States -- Report II}\\[4pt]
 \large Wave modelling: design sea states, satellite observation,\\
 nearshore ray tracing and wave loads off western Brittany}
 \author{Jean Derin Bourdon\\ \small Sea States, Wave Propagation and Ocean Wave Energy (SSWPOWE) -- ENPC}
@@ -129,13 +129,13 @@ I used the course routine with three changes:
   \item the peak is searched only in the swell band (\SIrange{50}{400}{m}).
 \end{itemize}
 Of the two \SI{180}{\degree}-ambiguous peaks, I kept the one coming from the open sea.
-For the manual wavelength, I counted crests along a transect perpendicular to the crests through the tile centre, and divided the distance between the first and last crest by $N-1$. This is the browser \emph{Measure distance} method, applied to the exported image.
+I measured the manual wavelength visually, by hand with a ruler on the image: I measured the distance across several crests (7 on Tile A, 9 on Tile B), perpendicular to the crests through the tile centre, and divided it by the number of wavelengths ($N-1$).
 $\lambda_{theory}$ solves $\omega^2=gk\tanh kh$ with the model $\Tp$ and the local depth.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.9\linewidth]{figures/fig_tiles_spectra.png}
-\caption{(a1, b1) Sentinel-2 B08 tiles A and B (contrast stretched), with the measurement transect (orange) and the counted crests (red). (a2, b2) Brightness along the transect. (a3, b3) 2D wavenumber spectrum $E(k_x,k_y)$; the star is the retained peak, the orange dot its \SI{180}{\degree} twin; circles mark $\lambda=100$, 200 and \SI{300}{m}.}
+\caption{(a1, b1) Sentinel-2 B08 tiles A and B (contrast stretched), with the measurement line (orange) and the wave crests along it (red). (a2, b2) Brightness along the transect. (a3, b3) 2D wavenumber spectrum $E(k_x,k_y)$; the star is the retained peak, the orange dot its \SI{180}{\degree} twin; circles mark $\lambda=100$, 200 and \SI{300}{m}.}
 \label{fig:tiles}
 \end{figure}
 
@@ -155,7 +155,7 @@ Tile B (nearshore) & 13 & 12.6 & 0.24 & \SI{246}{\degree} & 135 & 193 (9 crests)
 \end{table}
 
 \paragraph{Discussion.}
-\textbf{Wavelength shortening.} Yes. The FFT wavelength drops from \SI{263}{m} at Tile A to \SI{179}{m} at Tile B (\SI{-32}{\percent}), and the crest counts agree (266 $\rightarrow$ \SI{193}{m}). At constant period, $k$ increases when $h$ decreases: this is shoaling.
+\textbf{Wavelength shortening.}\\ Yes. The FFT wavelength drops from \SI{263}{m} at Tile A to \SI{179}{m} at Tile B (\SI{-32}{\percent}), and my manual measurements agree (266 $\rightarrow$ \SI{193}{m}). At constant period, $k$ increases when $h$ decreases: this is shoaling.
 The drop is smaller than linear theory predicts (233 $\rightarrow$ \SI{135}{m}), and both observed wavelengths are longer than $\lambda_{theory}$. Three reasons:
 \begin{enumerate}
   \item \textbf{Tide.} Depths are referred to mean sea level, but the tidal range at Brest is 4--7 m.
@@ -178,8 +178,8 @@ I used the Part I.B design storms (Table~\ref{tab:design}) at the Part I CMEMS p
   \item 1 yr: $\Hs=\SI{8.81}{m}$, $\Tp=\SI{13.6}{s}$, $L_0=\SI{288}{m}$;
   \item 50 yr: $\Hs=\SI{12.65}{m}$, $\Tp=\SI{15.8}{s}$, $L_0=\SI{387}{m}$.
 \end{itemize}
-\textbf{Physical?} Yes. The steepness $\Hs/L_0\approx0.03$ is well below the breaking limit (0.14) and typical of winter Atlantic swell.
-\textbf{Towards the coast?} Yes. Waves coming from \SI{274}{\degree} travel towards \SI{94}{\degree} (ESE), straight into the bay. In the code convention (counter-clockwise from east, direction of travel), $\theta_0=270^\circ-274^\circ=-4^\circ$, with \texttt{incoming\_wave\_side='left'}.
+\textbf{Physical}. The steepness $\Hs/L_0\approx0.03$ is well below the breaking limit (0.14) and typical of winter Atlantic swell.
+\textbf{Towards the coast}. Waves coming from \SI{274}{\degree} travel towards \SI{94}{\degree} (ESE), straight into the bay. In the code convention (counter-clockwise from east, direction of travel), $\theta_0=270^\circ-274^\circ=-4^\circ$.
 
 \paragraph{Bathymetry and domain.}
 The domain is \SIrange{5.05}{4.20}{\degree W} $\times$ \SIrange{48.00}{48.38}{\degree N} (63$\times$\SI{42}{km}, Fig.~\ref{fig:map}). I downloaded the GMRT grid \cite{gmrt} in ArcASCII format and block-averaged it to \SI{0.0022}{\degree}, the cell size of the course demo. I ran the course demo first; it reproduced the expected test case.
@@ -456,7 +456,7 @@ Offshore 1 yr, $H_{max}$ ($h=\SI{68.5}{m}$) & 16.4 & 13.6 & 68.5 & 267 & 0.015 &
   \item \textbf{Loads (2c).} Froude-scaled tank data, Morison and MacCamy--Fuchs agree within 10\,\% ($\approx\SI{0.21}{MN}$). At the nearshore site, the 50-yr peak load on a \SI{2}{m}-radius column is $\approx\SI{1.0}{MN}$, with drag contributing ($KC\approx17$). Offshore it would be \SI{2.8}{MN}.
   \item \textbf{Next steps.} Add diffraction and breaking with a spectral model (e.g.\ SWAN), compare with the Pierres Noires buoy, and use non-linear kinematics for the design loads.
 \end{itemize}
-
+\newpage
 %====================================================================
 \section{Addendum -- Part I.B: Extreme wave conditions}\label{sec:addIB}
 %====================================================================
