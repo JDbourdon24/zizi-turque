@@ -56,7 +56,7 @@ nearshore ray tracing and wave loads off western Brittany}
 \begin{abstract}
 \noindent
 This report propagates the offshore wave climate of Report I to the coast and turns it into loads on a structure.
-An extreme value analysis of the 30-year Copernicus hindcast gives the design storms
+An extreme value analysis (Part I.B, added at the end of this report because it was missing from Report I) of the 30-year Copernicus hindcast gives the design storms
 $\Hs=\SI{8.8}{m}$, $\Tp=\SI{13.6}{s}$ (1 year) and $\Hs=\SI{12.7}{m}$, $\Tp=\SI{15.8}{s}$ (50 years), both from \SI{274}{\degree}.
 A cloud-free Sentinel-2 image (8 April 2026) shows the swell shortening from \SI{263}{m} to \SI{179}{m} and turning by about \SI{100}{\degree} as it enters Douarnenez Bay, a refraction that the 3-km regional wave model misses.
 Ray tracing on GMRT bathymetry reproduces this direction within \SI{7}{\degree} and shows that refraction, not shoaling, controls the nearshore height: from a focusing zone at Cap de la Chèvre ($H\approx\SI{10}{m}$, depth-limited) to a shadow off Morgat ($H\approx0$).
@@ -72,61 +72,26 @@ Report I characterised the mean wave climate at a candidate floating wind site \
 This second report covers the wave modelling part of the project and follows the chain
 \emph{offshore design storms} $\rightarrow$ \emph{observation} $\rightarrow$ \emph{nearshore propagation} $\rightarrow$ \emph{loads}:
 \begin{itemize}
-  \item Section~\ref{sec:ib}: extreme wave conditions (Part I.B, not included in Report I), which give the offshore design states;
+  \item Section~\ref{sec:ib}: the offshore design storms, taken from the extreme value analysis of Part I.B;
   \item Section~\ref{sec:2a}: Sentinel-2 satellite observation of swell and validation of the Copernicus model (Part 2a);
   \item Section~\ref{sec:2b}: nearshore ray tracing of the design storms into Douarnenez Bay (Part 2b);
   \item Section~\ref{sec:2c}: wave loads on a vertical cylinder, from Froude-scaled tank data and the Morison equation (Part 2c).
 \end{itemize}
 The offshore site is too deep for refraction, so, as allowed by the handouts, Parts 2a and 2b use the nearest coastal area exposed to the same swell: the Iroise Sea and Douarnenez Bay (Fig.~\ref{fig:map}).
+Section~\ref{sec:addIB}, after the conclusion, adds Part I.B (extreme wave conditions), which I forgot to include in Report I.
 All numbers come from Python scripts; the key parts of the code are given in Annex~\ref{app:code}.
 
 %====================================================================
-\section{Design wave conditions (Part I.B recap)}\label{sec:ib}
+\section{Offshore design wave conditions}\label{sec:ib}
 %====================================================================
 
-\paragraph{Method.}
-The same 30-year, 3-hourly CMEMS series as Report I (1996--2025, \num{87664} sea states) was analysed with two methods \cite{coles2001}:
-\begin{itemize}
-  \item \textbf{Block maxima (BM) + GEV:} one maximum per year (30 values, \SIrange{7.4}{12.2}{m}), maximum-likelihood fit, return level from $F=\exp(-1/T)$. A Gumbel fit is shown as a sensitivity case (it is not rejected by a likelihood-ratio test, $p=0.32$).
-  \item \textbf{Peaks over threshold (POT) + GPD:} threshold $u=\SI{7.0}{m}$ (99\textsuperscript{th} percentile), 48-h declustering, 131 independent storms (4.4 per year). The threshold was chosen where the mean residual life is linear and the shape parameter is stable; changing $u$ from 6 to \SI{8}{m} moves the 50-yr value by less than \SI{0.3}{m}.
-\end{itemize}
-Confidence intervals are 95\,\% parametric bootstrap (1000 resamples).
-The dataset has $T_{m02}$ but no peak period, so $\Tp=1.285\,T_{m02}$ (JONSWAP, $\gamma=3.3$), with $T_{m02}$ taken from a power-law fit $T_{m02}=4.37\,\Hs^{0.41}$ on the storm peaks.
+The offshore boundary conditions of Parts 2b and 2c are the 1-year and 50-year storms from the extreme value analysis of Part I.B.
+That analysis was missing from Report I; it is given in full in Section~\ref{sec:addIB} at the end of this report, and only the resulting design states are summarised here (Table~\ref{tab:design}).
+$\Hs$ is the POT value at 1 year and the (higher, conservative) block-maxima GEV value at 50 years; $\Tp$ is the median period of storms of that height; the direction is the mean of the storm peaks.
 
 \begin{table}[H]
 \centering\small
-\caption{Return levels of $\Hs$ at \SI{48.0}{\degree N}, \SI{5.4}{\degree W} (95\,\% bootstrap intervals in brackets).}
-\label{tab:rl}
-\begin{tabular}{lcc}
-\toprule
-Method & $\Hs$ 1 yr (m) & $\Hs$ 50 yr (m) \\
-\midrule
-Block maxima + GEV ($\xi=+0.14$) & 8.54 [8.25--8.90] & 12.65 [10.50--17.00] \\
-Block maxima + Gumbel            & 8.59 [8.29--8.95] & 11.90 [10.85--12.94] \\
-POT + GPD ($u=\SI{7}{m}$, $\xi=-0.17$) & 8.81 [8.46--9.14] & 11.94 [10.80--12.95] \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\begin{minipage}[c]{0.47\linewidth}\includegraphics[width=\linewidth]{figures/return_levels_BM_vs_POT.pdf}\end{minipage}\hfill
-\begin{minipage}[c]{0.51\linewidth}\includegraphics[width=\linewidth]{figures/extremes_period_direction.pdf}\end{minipage}
-\caption{Left: return levels of $\Hs$ from BM+GEV, BM+Gumbel and POT+GPD (shaded: 95\,\% CI); the dashed line marks 50 years. Right: period and direction of the extreme events. Fit diagnostics are in Annex~\ref{app:fig}.}
-\label{fig:ib}
-\end{figure}
-
-\paragraph{Results.}
-The methods agree within \SI{0.3}{m} at 1 year. At 50 years, POT and Gumbel give \SI{11.9}{m} and GEV \SI{12.7}{m}; all intervals overlap, so the difference is not significant.
-The GEV tail is heavy ($\xi>0$) because of the five largest winters (Dec 2007, Mar 2008, Feb 2014, Feb 2020, Jan 1998), which explains its very wide upper bound.
-POT uses 131 storms instead of 30 maxima and is the more reliable estimate; the GEV value is kept as a conservative choice for survival design.
-Storms are concentrated in a narrow westerly sector (mean \SI{274}{\degree}, circular s.d.\ \SI{19}{\degree}), about \SI{10}{\degree} south of the all-sea-state mean (\SI{284}{\degree}).
-The design states (Table~\ref{tab:design}) lie within the DNV range $\sqrt{13\Hs}\le\Tp\le\sqrt{30\Hs}$ \cite{dnv2010}.
-A modified I-FORM contour (MHKiT) gives a higher 50-yr $\Hs$ (\SI{16}{m}) because its fit is driven by the bulk of the correlated 3-hourly data, so the univariate values are retained.
-
-\begin{table}[H]
-\centering\small
-\caption{Offshore design sea states used in Parts 2b and 2c. $H_{max}\approx1.86\,\Hs$ is the most probable maximum wave in a 3-hour storm.}
+\caption{Offshore design sea states at \SI{48.0}{\degree N}, \SI{5.4}{\degree W} used in Parts 2b and 2c (from Section~\ref{sec:addIB}). $H_{max}\approx1.86\,\Hs$ is the most probable maximum wave in a 3-hour storm.}
 \label{tab:design}
 \begin{tabular}{lccccc}
 \toprule
@@ -456,6 +421,139 @@ Offshore 1 yr, $H_{max}$ ($h=\SI{68.5}{m}$) & 16.4 & 13.6 & 68.5 & 267 & 0.015 &
 \end{itemize}
 
 %====================================================================
+\section{Addendum -- Part I.B: Extreme wave conditions}\label{sec:addIB}
+%====================================================================
+
+\noindent\fcolorbox{gray!60}{gray!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Note.} I forgot to include Part I.B (estimating the extreme wave conditions) in my first report, which only covered Part I.A. I add it here, since its results are the offshore design conditions used in Parts 2b and 2c above. The optional multivariate I-FORM comparison is not included.}}
+
+\paragraph{Data and method.}
+I used the same 30-year, 3-hourly CMEMS global wave reanalysis as in Report I (1996--2025, \num{87664} sea states, grid point \SI{48.0}{\degree N}, \SI{5.4}{\degree W}) \cite{cmems}.
+Two univariate methods were applied to $\Hs$ \cite{coles2001}:
+\begin{itemize}
+  \item \textbf{Block maxima (BM) + GEV:} the maximum $\Hs$ of each calendar year (30 values) is fitted with a generalised extreme value distribution by maximum likelihood. The $T$-year return level is the quantile $F=\exp(-1/T)$ (Poisson relation, which stays defined at $T=\SI{1}{yr}$). A Gumbel fit ($\xi=0$) is shown as a sensitivity case.
+  \item \textbf{Peaks over threshold (POT) + GPD:} independent storm peaks above a threshold $u$ are extracted (exceedances less than \SI{48}{h} apart belong to the same storm), and the excesses are fitted with a generalised Pareto distribution. With $\lambda$ storms per year, the return level is $u+F^{-1}_{GPD}(1-1/\lambda T)$.
+\end{itemize}
+Confidence intervals are 95\,\% parametric bootstrap (1000 resamples). The fits were done with \texttt{scipy.stats}: the default GEV fit of \texttt{pyextremes} (course example) converged to a poor local optimum on these data ($\xi=-0.46$, log-likelihood $-53$ instead of $-43$).
+
+\subsection*{I.B.1 Block maxima + GEV}
+
+\question{Show a graphic of the results of your analysis and create a table with the 1 and 50-year return period values.}
+
+The 30 annual maxima range from \SI{7.4}{m} to \SI{12.2}{m} (Fig.~\ref{fig:bm}); the largest is the storm of 9 December 2007.
+The fitted parameters are $\xi=+0.135$, $\mu=\SI{8.54}{m}$, $\sigma=\SI{0.80}{m}$.
+The Q--Q plot is good up to about \SI{10}{m}; the five largest maxima (Dec 2007, Mar 2008, Feb 2014, Feb 2020, Jan 1998) lie above the line and pull $\xi$ positive (heavy tail). This makes the 50-year value high and its upper confidence bound very wide.
+A likelihood-ratio test does not reject the Gumbel distribution ($D=1.0$, $p=0.32$).
+The return levels are in Table~\ref{tab:rl}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/BM_annual_maxima.pdf}\\[2pt]
+\includegraphics[width=0.72\linewidth]{figures/BM_GEV_diagnostics.pdf}
+\caption{Block maxima. Top: annual maxima on the $\Hs$ time series. Bottom: GEV fit diagnostics (return-level plot with 95\,\% CI, Q--Q plot, density with Gumbel for comparison, P--P plot).}
+\label{fig:bm}
+\end{figure}
+
+\subsection*{I.B.2 Peaks over threshold + GPD}
+
+\question{Show a graphic of the results, add the 1 and 50-year return period values to the previous table, and compare the results obtained with the BM and POT methods. How similar are your results?}
+
+\paragraph{Threshold.} The threshold was chosen with the mean residual life plot and the stability of the GPD parameters (Fig.~\ref{fig:pot}, top): the mean excess is roughly linear and $\xi\approx-0.16$ is stable from 5 to \SI{7}{m}, while above \SI{7}{m} too few storms remain.
+I retained $u=\SI{7.0}{m}$ (99\textsuperscript{th} percentile of $\Hs$), which gives 131 independent storms (4.4 per year) and $\xi=-0.17$, $\sigma=\SI{1.39}{m}$.
+The result is not sensitive to this choice (Table~\ref{tab:thr}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/POT_threshold_selection.pdf}\\[2pt]
+\includegraphics[width=0.6\linewidth]{figures/POT_GPD_diagnostics.pdf}
+\caption{Peaks over threshold. Top: threshold selection (mean residual life and parameter stability). Bottom: GPD fit diagnostics for $u=\SI{7}{m}$.}
+\label{fig:pot}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Sensitivity of the POT results to the threshold (48-h declustering).}
+\label{tab:thr}
+\begin{tabular}{cccccc}
+\toprule
+$u$ (m) & Storms & Storms/yr & $\xi$ & $\Hs$ 1 yr (m) & $\Hs$ 50 yr (m) \\
+\midrule
+6.0 & 245 & 8.2 & $-0.16$ & 8.71 & 11.90 \\
+6.5 & 178 & 5.9 & $-0.16$ & 8.77 & 11.92 \\
+\textbf{7.0} & \textbf{131} & \textbf{4.4} & $\mathbf{-0.17}$ & \textbf{8.81} & \textbf{11.94} \\
+7.5 & 99 & 3.3 & $-0.06$ & 8.73 & 12.17 \\
+8.0 & 66 & 2.2 & $-0.03$ & 8.75 & 12.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Return levels of $\Hs$ at \SI{48.0}{\degree N}, \SI{5.4}{\degree W} (95\,\% bootstrap intervals in brackets).}
+\label{tab:rl}
+\begin{tabular}{lcc}
+\toprule
+Method & $\Hs$ 1 yr (m) & $\Hs$ 50 yr (m) \\
+\midrule
+Block maxima + GEV ($\xi=+0.14$) & 8.54 [8.25--8.90] & 12.65 [10.50--17.00] \\
+Block maxima + Gumbel            & 8.59 [8.29--8.95] & 11.90 [10.85--12.94] \\
+POT + GPD ($u=\SI{7}{m}$, $\xi=-0.17$) & 8.81 [8.46--9.14] & 11.94 [10.80--12.95] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/return_levels_BM_vs_POT.pdf}
+\caption{Return levels of $\Hs$ from BM + GEV, BM + Gumbel and POT + GPD (shaded: 95\,\% CI). The dashed line marks 50 years.}
+\label{fig:rlcomp}
+\end{figure}
+
+\paragraph{How similar are the results?}
+At 1 year the three estimates agree within \SI{0.3}{m} (3\,\%). At 50 years, POT and Gumbel give the same value (\SI{11.9}{m}) and the GEV is \SI{0.7}{m} (6\,\%) higher (Fig.~\ref{fig:rlcomp}).
+All confidence intervals overlap, so the difference is not statistically significant.
+The two methods disagree on the shape of the tail: the GEV is heavy-tailed ($\xi>0$), the GPD is bounded ($\xi<0$). With only 30 annual maxima, the GEV shape is controlled by the 3--4 largest storms, whereas POT uses 131 storms and gives a much narrower interval ($\pm$\SI{1}{m} instead of $-2/+4$ m).
+POT is therefore the more reliable estimate here; the GEV value is a conservative upper estimate and was kept for the 50-year survival case (DLC 6.x) \cite{dnv2010}.
+\emph{Limitations:} 30 years is short for a 50-year value (extrapolation by a factor 1.7); the \SI{0.2}{\degree} model tends to underestimate storm peaks; and the method assumes a stationary climate, which is supported by the absence of trend found in Report I.
+
+\subsection*{I.B.3 Period and direction of the extreme events}
+
+\question{Calculate the 10, 50 and 90\,\% quantile peak periods of the extreme events, and the mean wave direction and spreading. Summarise in a table. Is the mean wave direction representative of the observed variability?}
+
+The dataset contains $T_{m02}$ but not $T_p$, so the peak period is estimated as $\Tp=1.285\,T_{m02}$, the ratio for a JONSWAP spectrum with $\gamma=3.3$ (DNV default for storm seas).
+The direction statistics are the circular mean $\bar\theta$ and the circular standard deviation $\sigma_\theta=\sqrt{-2\ln R}$, as in Report I.
+
+\begin{table}[H]
+\centering\small
+\caption{Period and direction of the extreme events and of the full time series.}
+\label{tab:tpdir}
+\begin{tabular}{lrcccc}
+\toprule
+Events & $n$ & $T_{m02}$ 10/50/90\,\% (s) & $\Tp$ 10/50/90\,\% (s) & Mean dir.\ (from) & Circ.\ s.d. \\
+\midrule
+Annual maxima (BM) & 30 & 10.0 / 10.8 / 11.5 & 12.9 / 13.8 / 14.8 & \SI{272.5}{\degree} & \SI{20.1}{\degree} \\
+Storm peaks (POT)  & 131 & 9.4 / 10.2 / 11.2 & 12.1 / 13.1 / 14.3 & \SI{273.8}{\degree} & \SI{19.5}{\degree} \\
+All sea states     & \num{87664} & 4.4 / 6.3 / 8.8 & 5.7 / 8.1 / 11.3 & \SI{283.8}{\degree} & \SI{38.3}{\degree} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/extremes_period_direction.pdf}
+\caption{Left: $\Hs$--$T_{m02}$ of all sea states (grey), storm peaks (orange) and annual maxima (blue), with the 10/50/90\,\% period quantiles of the storms and the median $T_{m02}$--$\Hs$ fit. Right: directional distribution of all sea states and of the storm peaks.}
+\label{fig:tpdir}
+\end{figure}
+
+The extreme events have $\Tp\approx\SIrange{12}{15}{s}$ (median \SI{13.1}{s} for the storm peaks), about \SI{5}{s} longer than the average sea state (Table~\ref{tab:tpdir}, Fig.~\ref{fig:tpdir}).
+To get the period that goes with the design heights, a power law $T_{m02}=4.37\,\Hs^{0.41}$ was fitted on the storm peaks; it gives $\Tp=\SI{13.6}{s}$ for $\Hs=\SI{8.8}{m}$ and \SI{15.8}{s} for \SI{12.7}{m}, both inside the DNV range $\sqrt{13\Hs}\le\Tp\le\sqrt{30\Hs}$ (Table~\ref{tab:design}).
+
+\textbf{Is the mean direction representative?} Over the entire time series, the mean direction is \SI{283.8}{\degree} with a spreading of \SI{38.3}{\degree}.
+This mean is only partly representative: as seen in the wave rose of Report I, it hides a large spread and secondary NW and SW populations, plus rare easterly seas (4.5\,\% of the time).
+For the storms, the mean direction is representative: extreme events are concentrated in a narrow westerly sector (\SI{274}{\degree}, spreading \SI{\approx20}{\degree}; 86\,\% of the storm peaks between 240 and \SI{300}{\degree}, all between 222 and \SI{313}{\degree}). Storms come about \SI{10}{\degree} more from the south than average sea states, consistent with Atlantic depressions tracking north of the site.
+For design I therefore used \SI{274}{\degree} with a $\pm$\SI{20}{\degree} sensitivity range, which is what was propagated in Part 2b.
+
+%====================================================================
 \begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{0pt}
 \bibitem{cmems} E.U. Copernicus Marine Service Information (CMEMS). \emph{Global Ocean Waves Reanalysis}, GLOBAL\_MULTIYEAR\_WAV\_001\_032. \url{https://doi.org/10.48670/moi-00022}.
 \bibitem{ibi} E.U. Copernicus Marine Service Information (CMEMS). \emph{Atlantic-Iberian Biscay Irish Ocean Wave Analysis and Forecast}, IBI\_ANALYSISFORECAST\_WAV\_005\_005.
@@ -477,19 +575,6 @@ Offshore 1 yr, $H_{max}$ ($h=\SI{68.5}{m}$) & 16.4 & 13.6 & 68.5 & 267 & 0.015 &
 \setcounter{section}{0}
 
 \section{Supplementary figures}\label{app:fig}
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/BM_GEV_diagnostics.pdf}\end{minipage}\hfill
-\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/POT_GPD_diagnostics.pdf}\end{minipage}
-\caption{Part I.B fit diagnostics: BM + GEV (left) and POT + GPD (right).}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.75\linewidth]{figures/POT_threshold_selection.pdf}
-\caption{Part I.B threshold selection: mean residual life and stability of the GPD parameters.}
-\end{figure}
 
 \begin{figure}[H]
 \centering
